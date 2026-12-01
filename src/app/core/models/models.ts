@@ -41,9 +41,15 @@ export interface Cliente {
   id?: number;
   nombre: string;
   direccion: string;
+  tipoDocumento: 'DNI' | 'CE' | 'RUC' | null;
   documentoIdentidad: string;
-  telefono: string;
-  email: string;
+  telefono: string | null;
+  email: string | null;
+  consentimiento: boolean;
+  fechaConsentimiento?: string;
+  usuarioConsentimiento?: string;
+  fechaRevocacion?: string;
+  usuarioRevocacion?: string;
   estadoRegistro: boolean;
   fechaCreacion?: string;
   fechaModificacion?: string;

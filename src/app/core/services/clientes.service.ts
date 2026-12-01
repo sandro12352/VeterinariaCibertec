@@ -33,6 +33,10 @@ export class ClientesService {
     return this.http.put<Cliente>(`${this.apiUrl}/${id}`, cliente);
   }
 
+  revocarConsentimiento(id: number): Observable<Cliente> {
+    return this.http.patch<Cliente>(`${this.apiUrl}/${id}/consentimiento/revocacion`, null);
+  }
+
   eliminar(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
