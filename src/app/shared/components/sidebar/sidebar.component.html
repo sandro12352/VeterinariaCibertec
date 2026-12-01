@@ -165,6 +165,7 @@
 
         <!-- CITAS -->
 
+        @if (authService.tieneRol('ROLE_ADMIN') || authService.tieneRol('ROLE_VETERINARIO')) {
         <a routerLink="/atenciones" routerLinkActive="bg-emerald-50 text-emerald-700" class="group
              relative
              flex
@@ -212,6 +213,7 @@
             }
 
         </a>
+        }
 
 
         <!-- CLIENTES -->
@@ -304,6 +306,7 @@
 
         <!-- PROPIETARIOS -->
 
+        @if (authService.tieneRol('ROLE_ADMIN')) {
         <a routerLink="/personal-medico" routerLinkActive="bg-emerald-50 text-emerald-700" class="group
              relative
              flex
@@ -339,6 +342,7 @@
             }
 
         </a>
+        }
 
 
         <!-- HISTORIAS CLÍNICAS -->

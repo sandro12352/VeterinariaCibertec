@@ -47,14 +47,14 @@ export class MascotasComponent implements OnInit {
 
   cargarAnimales() {
     this.animaleService.obtenerTodos().subscribe({
-      next: data => { this.animalesLista.set(data), console.log(data) },
+      next: data => this.animalesLista.set(data),
       error: () => { this.error = true; this.mensajeTexto = 'Error al cargar cleintes'; }
     })
   }
 
   cargarClientes() {
     this.clienteService.obtenerTodos().subscribe({
-      next: data => { this.clientesLista.set(data), console.log(data) },
+      next: data => this.clientesLista.set(data),
       error: () => { this.error = true; this.mensajeTexto = 'Error al cargar cleintes'; }
     })
   }

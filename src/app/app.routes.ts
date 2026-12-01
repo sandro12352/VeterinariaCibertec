@@ -1,4 +1,5 @@
 import { authGuard } from './core/guards/auth.guard';
+import { rolGuard } from './core/guards/rol.guard';
 import { Routes } from '@angular/router';
 import { LoginComponent } from './auth/login/login.component';
 
@@ -23,14 +24,17 @@ export const routes: Routes = [
       },
       {
         path: 'usuarios',
+        canActivate: [rolGuard('ROLE_ADMIN')],
         loadComponent: () => import('./usuarios/usuarios').then((m) => m.Usuarios),
       },
       {
         path: 'atenciones',
+        canActivate: [rolGuard('ROLE_ADMIN', 'ROLE_VETERINARIO')],
         loadComponent: () => import('./atencion/atencion.component').then((m) => m.AtencionComponent),
       },
       {
         path: 'personal-medico',
+        canActivate: [rolGuard('ROLE_ADMIN')],
         loadComponent: () => import('./personal-medico/personal-medico').then((m) => m.PersonalMedicoo),
       },
       {
