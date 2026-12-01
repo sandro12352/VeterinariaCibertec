@@ -10,8 +10,14 @@ export interface Usuario {
     rolNombre: string;
     nombre: string;
     email: string;
-    telefono: null;
+    telefono: string | null;
     estadoRegistro: boolean;
+    bloqueado: boolean;
     fechaCreacion: Date;
     fechaModificacion: null;
+}
+
+export interface Rol {
+    id: number;
+    nomRol: string;
 }

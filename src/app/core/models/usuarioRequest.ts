@@ -1,7 +1,7 @@
 export interface UsuarioRequest{
     rolId:number,
     nombre:string,
-    password:string,
+    password:string | null,
     email:string,
-    telefono?:string,
+    telefono?:string | null,
 } 

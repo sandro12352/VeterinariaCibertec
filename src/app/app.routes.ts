@@ -1,3 +1,4 @@
+import { authGuard } from './core/guards/auth.guard';
 import { Routes } from '@angular/router';
 import { LoginComponent } from './auth/login/login.component';
 
@@ -13,6 +14,7 @@ export const routes: Routes = [
   },
   {
     path: '',
+    canActivate: [authGuard],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [
       {
@@ -30,6 +32,10 @@ export const routes: Routes = [
       {
         path: 'personal-medico',
         loadComponent: () => import('./personal-medico/personal-medico').then((m) => m.PersonalMedicoo),
+      },
+      {
+        path: 'clientes',
+        loadComponent: () => import('./clientes/clientes').then((m) => m.Clientes),
       },
       {
         path: 'mascotas',

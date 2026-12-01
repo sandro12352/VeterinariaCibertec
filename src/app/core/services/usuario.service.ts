@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Usuario, UsuariosResponse } from '../models/usuarios.response';
+import { Rol, Usuario } from '../models/usuarios.response';
 import { UsuarioRequest } from '../models/usuarioRequest';
 
 @Injectable({
@@ -21,8 +21,20 @@ export class UsuarioService {
     })
   }
 
+  obtenerRoles():Observable<Rol[]>{
+    return this.http.get<Rol[]>('/api/v1/roles');
+  }
+
+  actualizarUsuario(id:number, request:UsuarioRequest):Observable<Usuario>{
+    return this.http.put<Usuario>(`/api/v1/usuarios/${id}`, request);
+  }
+
+  desbloquearUsuario(id:number):Observable<Usuario>{
+    return this.http.patch<Usuario>(`/api/v1/usuarios/${id}/desbloqueo`, null);
+  }
+
   eliminarUsuario(usuario:Usuario){
-    return this.http.delete(`api/v1/usuarios/${usuario.id}`);
+    return this.http.delete(`/api/v1/usuarios/${usuario.id}`);
   }
 
 }
