@@ -303,7 +303,7 @@
               Pendiente
             </option>
 
-            <option value="En proceso">
+            <option value="EnProceso">
               En proceso
             </option>
 
@@ -715,8 +715,8 @@
                          px-2.5 py-1 text-[11px] font-bold"
                   [class.bg-amber-50]="item.estado === 'Pendiente'"
                   [class.text-amber-700]="item.estado === 'Pendiente'"
-                  [class.bg-blue-50]="item.estado === 'En proceso'"
-                  [class.text-blue-700]="item.estado === 'En proceso'"
+                  [class.bg-blue-50]="item.estado === 'EnProceso'"
+                  [class.text-blue-700]="item.estado === 'EnProceso'"
                   [class.bg-emerald-50]="item.estado === 'Completada'"
                   [class.text-emerald-700]="item.estado === 'Completada'"
                   [class.bg-red-50]="item.estado === 'Cancelada'"
@@ -726,12 +726,12 @@
                   <span
                     class="h-1.5 w-1.5 rounded-full"
                     [class.bg-amber-500]="item.estado === 'Pendiente'"
-                    [class.bg-blue-500]="item.estado === 'En proceso'"
+                    [class.bg-blue-500]="item.estado === 'EnProceso'"
                     [class.bg-emerald-500]="item.estado === 'Completada'"
                     [class.bg-red-500]="item.estado === 'Cancelada'"
                   ></span>
 
-                  {{ item.estado }}
+                  {{ item.estado === 'EnProceso' ? 'En proceso' : item.estado }}
 
                 </span>
 
