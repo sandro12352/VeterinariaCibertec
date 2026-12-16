@@ -28,6 +28,10 @@ export const routes: Routes = [
         loadComponent: () => import('./usuarios/usuarios').then((m) => m.Usuarios),
       },
       {
+        path: 'citas',
+        loadComponent: () => import('./citas/citas').then((m) => m.Citas),
+      },
+      {
         path: 'atenciones',
         canActivate: [rolGuard('ROLE_ADMIN', 'ROLE_VETERINARIO')],
         loadComponent: () => import('./atencion/atencion.component').then((m) => m.AtencionComponent),
