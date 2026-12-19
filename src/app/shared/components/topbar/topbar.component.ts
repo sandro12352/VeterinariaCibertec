@@ -15,6 +15,10 @@ export class TopbarComponent {
     return sessionStorage.getItem('authUsername')
   }
 
+  obtenerIniciales(): string {
+    return (this.obtenerNombre() ?? '').slice(0, 2).toUpperCase();
+  }
+
   obtenerRol(): string {
     const rawRoles = sessionStorage.getItem('authRoles');
     if (!rawRoles) return '';
@@ -26,6 +30,9 @@ export class TopbarComponent {
       }
        if (roles.includes('ROLE_VETERINARIO')) {
         return 'Veterinario';
+      }
+      if (roles.includes('ROLE_RECEPCIONISTA')) {
+        return 'Recepcionista';
       }
     } catch (e) {
       return '';

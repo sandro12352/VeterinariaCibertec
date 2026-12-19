@@ -1,0 +1,142 @@
+<div class="min-h-screen bg-slate-50 px-6 py-8 lg:px-8">
+
+  <div class="mb-6">
+    <p class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-600">Recepción</p>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">Citas</h1>
+    <p class="mt-1 text-sm text-slate-500">Agenda las citas de cada veterinario. Cada cita dura 30 minutos y no puede cruzarse con otra.</p>
+  </div>
+
+  @if (mensaje()) {
+    <div role="status" class="mb-6 rounded-xl border px-4 py-3 text-sm font-medium"
+         [class.border-emerald-200]="!esError()" [class.bg-emerald-50]="!esError()" [class.text-emerald-700]="!esError()"
+         [class.border-red-200]="esError()" [class.bg-red-50]="esError()" [class.text-red-700]="esError()">
+      {{ mensaje() }}
+    </div>
+  }
+
+  <form class="mb-8 rounded-2xl border border-slate-200 bg-white shadow-sm" (ngSubmit)="guardar()" novalidate>
+    <div class="border-b border-slate-100 px-6 py-4">
+      <h2 class="text-base font-bold text-slate-900">Nueva cita</h2>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 px-6 py-5 md:grid-cols-2">
+      <div>
+        <label for="mascotaId" class="mb-2 block text-sm font-semibold text-slate-700">Mascota *</label>
+        <select id="mascotaId" name="mascotaId" [(ngModel)]="cita.mascotaId"
+                class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm">
+          <option [ngValue]="null">Seleccionar mascota</option>
+          @for (m of mascotas(); track m.id) {
+            <option [ngValue]="m.id">{{ m.nomMascota }} — {{ m.clienteNombre }}</option>
+          }
+        </select>
+        @if (errores()['mascotaId']; as error) { <p class="mt-1 text-xs font-medium text-red-600">{{ error }}</p> }
+      </div>
+
+      <div>
+        <label for="servicioId" class="mb-2 block text-sm font-semibold text-slate-700">Servicio *</label>
+        <select id="servicioId" name="servicioId" [(ngModel)]="cita.servicioId"
+                class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm">
+          <option [ngValue]="null">Seleccionar servicio</option>
+          @for (s of servicios(); track s.id) {
+            <option [ngValue]="s.id">{{ s.nomServicio }}</option>
+          }
+        </select>
+        @if (errores()['servicioId']; as error) { <p class="mt-1 text-xs font-medium text-red-600">{{ error }}</p> }
+      </div>
+
+      <div>
+        <label for="personalMedicoId" class="mb-2 block text-sm font-semibold text-slate-700">Veterinario *</label>
+        <select id="personalMedicoId" name="personalMedicoId" [(ngModel)]="cita.personalMedicoId"
+                class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm">
+          <option [ngValue]="null">Seleccionar veterinario</option>
+          @for (p of veterinarios(); track p.id) {
+            <option [ngValue]="p.id">{{ p.usuarioNombre }} · {{ p.especialidad }}</option>
+          }
+        </select>
+        @if (errores()['personalMedicoId']; as error) { <p class="mt-1 text-xs font-medium text-red-600">{{ error }}</p> }
+      </div>
+
+      <div>
+        <label for="fechaHora" class="mb-2 block text-sm font-semibold text-slate-700">Fecha y hora *</label>
+        <input id="fechaHora" name="fechaHora" type="datetime-local" [min]="minimo" [(ngModel)]="cita.fechaHora"
+               class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm"/>
+        @if (errores()['fechaHora']; as error) { <p class="mt-1 text-xs font-medium text-red-600">{{ error }}</p> }
+      </div>
+
+      <div class="md:col-span-2">
+        <label for="observaciones" class="mb-2 block text-sm font-semibold text-slate-700">Observaciones</label>
+        <input id="observaciones" name="observaciones" [(ngModel)]="cita.observaciones"
+               class="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm"/>
+        @if (errores()['observaciones']; as error) { <p class="mt-1 text-xs font-medium text-red-600">{{ error }}</p> }
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+      <button type="button" (click)="cancelar()"
+              class="h-11 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-600">Limpiar</button>
+      <button type="submit"
+              class="h-11 rounded-xl bg-emerald-600 px-5 text-sm font-semibold text-white">Agendar cita</button>
+    </div>
+  </form>
+
+  <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 px-6 py-4">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Agenda</h2>
+        <p class="text-xs text-slate-500">Citas ordenadas por fecha y hora.</p>
+      </div>
+      <div class="flex items-end gap-3">
+        <div>
+          <label for="fechaFiltro" class="mb-1 block text-xs font-semibold text-slate-600">Fecha</label>
+          <input id="fechaFiltro" name="fechaFiltro" type="date" [(ngModel)]="fechaFiltro" (change)="cargarCitas()"
+                 class="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"/>
+        </div>
+        <button type="button" (click)="verTodas()"
+                class="h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600">Ver todas</button>
+      </div>
+    </div>
+
+    <table class="w-full min-w-[860px] text-left text-sm text-slate-600">
+      <thead class="border-b border-slate-100 bg-slate-50 text-xs font-bold uppercase text-slate-500">
+        <tr>
+          <th class="px-6 py-4">Fecha</th>
+          <th class="px-4 py-4">Horario</th>
+          <th class="px-4 py-4">Mascota</th>
+          <th class="px-4 py-4">Servicio</th>
+          <th class="px-4 py-4">Veterinario</th>
+          <th class="px-4 py-4">Estado</th>
+          <th class="px-6 py-4 text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @for (item of citas(); track item.id) {
+          <tr>
+            <td class="px-6 py-4 font-semibold text-slate-800">{{ item.fechaHora | date: 'dd/MM/yyyy' }}</td>
+            <td class="px-4 py-4">{{ item.fechaHora | date: 'HH:mm' }} – {{ item.fechaFin | date: 'HH:mm' }}</td>
+            <td class="px-4 py-4">
+              <span class="font-semibold text-slate-800">{{ item.mascotaNombre }}</span>
+              <span class="block text-xs">{{ item.clienteNombre }}</span>
+            </td>
+            <td class="px-4 py-4">{{ item.servicioNombre }}</td>
+            <td class="px-4 py-4">{{ item.personalMedicoNombre }}</td>
+            <td class="px-4 py-4">
+              @if (item.estado === 'Programada') {
+                <span class="font-semibold text-emerald-700">Programada</span>
+              } @else {
+                <span class="font-semibold text-red-600">Cancelada</span>
+              }
+            </td>
+            <td class="px-6 py-4 text-right">
+              @if (item.estado === 'Programada') {
+                <button type="button" (click)="cancelarCita(item)"
+                        class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600">Cancelar</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="px-6 py-10 text-center">No hay citas para mostrar.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

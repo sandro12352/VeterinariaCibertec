@@ -58,7 +58,7 @@ export class AtencionComponent implements OnInit {
       motivo: '',
       diagnostico: '',
 
-      estado: 'PENDIENTE',
+      estado: 'Pendiente',
 
       fechaAtencion: '',
 

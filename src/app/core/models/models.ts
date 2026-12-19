@@ -35,15 +35,44 @@ export interface Atencion {
 
 
 // ============================
+// CITA
+// ============================
+export interface Cita {
+  id?: number;
+  mascotaId: number | null;
+  mascotaNombre?: string;
+  clienteNombre?: string;
+  servicioId: number | null;
+  servicioNombre?: string;
+  personalMedicoId: number | null;
+  personalMedicoNombre?: string;
+  fechaHora: string | null;
+  fechaFin?: string;
+  estado?: 'Programada' | 'Cancelada';
+  observaciones: string | null;
+  usuarioCreacion?: string;
+  estadoRegistro?: boolean;
+  fechaCreacion?: string;
+  fechaModificacion?: string;
+}
+
+
+// ============================
 // CLIENTE
 // ============================
 export interface Cliente {
   id?: number;
   nombre: string;
   direccion: string;
+  tipoDocumento: 'DNI' | 'CE' | 'RUC' | null;
   documentoIdentidad: string;
-  telefono: string;
-  email: string;
+  telefono: string | null;
+  email: string | null;
+  consentimiento: boolean;
+  fechaConsentimiento?: string;
+  usuarioConsentimiento?: string;
+  fechaRevocacion?: string;
+  usuarioRevocacion?: string;
   estadoRegistro: boolean;
   fechaCreacion?: string;
   fechaModificacion?: string;

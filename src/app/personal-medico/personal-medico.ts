@@ -1,71 +1,98 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PersonalMedico } from '../core/models/models';
+import { Usuario } from '../core/models/usuarios.response';
 import { PersonalMedicoService } from '../core/services/personal-medico.service';
+import { UsuarioService } from '../core/services/usuario.service';
 
 @Component({
   selector: 'app-personal-medico',
-  standalone: true,
   imports: [FormsModule],
   templateUrl: './personal-medico.html',
   styleUrl: './personal-medico.css',
 })
-export class PersonalMedicoo {
+export class PersonalMedicoo implements OnInit {
+  private readonly personalMedicoService = inject(PersonalMedicoService);
+  private readonly usuarioService = inject(UsuarioService);
 
-  // readonly medicos = signal<PersonalMedico[]>([]);
-  // readonly mensaje = signal('');
-  // readonly esError = signal(false);
+  personal = signal<PersonalMedico[]>([]);
+  usuarios = signal<Usuario[]>([]);
+  mensaje = signal('');
+  esError = signal(false);
+  errores = signal<Record<string, string>>({});
+  editandoId = signal<number | null>(null);
+  formulario = this.nuevoFormulario();
 
-  // medico: PersonalMedico = this.nuevoMedico();
+  usuariosDisponibles = computed(() => {
+    const ocupados = new Set(
+      this.personal().filter(p => p.id !== this.editandoId()).map(p => p.usuarioId)
+    );
+    return this.usuarios().filter(u =>
+      u.rolNombre === 'VETERINARIO' && u.estadoRegistro && !ocupados.has(u.id)
+    );
+  });
 
-  // private readonly personalMedicoService = inject(PersonalMedicoService);
+  ngOnInit(): void {
+    this.cargarPersonal();
+    this.usuarioService.obtenerUsuarios().subscribe({
+      next: data => this.usuarios.set(data),
+      error: () => this.mostrar('No se pudieron cargar los usuarios.', true),
+    });
+  }
 
-  // mensaje(): string { return this.mensajeTexto; }
-  // esError(): boolean { return this.error; }
+  cargarPersonal(): void {
+    this.personalMedicoService.obtenerTodos().subscribe({
+      next: data => this.personal.set(data),
+      error: () => this.mostrar('No se pudo cargar el personal médico.', true),
+    });
+  }
 
-  // cargarPersonal(): void {
-  //   this.personalMedicoService.obtenerTodos().subscribe({
-  //     next: data => this.personalLista = data,
-  //     error: () => { this.error = true; this.mensajeTexto = 'Error al cargar personal médico'; }
-  //   });
-  // }
+  guardar(): void {
+    const id = this.editandoId();
+    this.errores.set({});
 
-  // guardar(): void {
-  //   if (this.personal.id) {
-  //     this.personalMedicoService.actualizar(this.personal.id, this.personal).subscribe({
-  //       next: () => { this.mensajeTexto = 'Personal médico actualizado'; this.error = false; this.cargarPersonal(); this.cancelar(); },
-  //       error: () => { this.error = true; this.mensajeTexto = 'Error al actualizar personal médico'; }
-  //     });
-  //   } else {
-  //     this.personalMedicoService.crear(this.personal).subscribe({
-  //       next: () => { this.mensajeTexto = 'Personal médico registrado'; this.error = false; this.cargarPersonal(); this.cancelar(); },
-  //       error: () => { this.error = true; this.mensajeTexto = 'Error al registrar personal médico'; }
-  //     });
-  //   }
-  // }
+    const datos = { ...this.formulario, usuarioId: this.formulario.usuarioId || null } as PersonalMedico;
+    const solicitud = id
+      ? this.personalMedicoService.actualizar(id, datos)
+      : this.personalMedicoService.crear(datos);
 
-  // editar(item: PersonalMedico): void { this.personal = { ...item }; }
+    solicitud.subscribe({
+      next: () => {
+        this.cancelar();
+        this.mostrar(id ? 'Perfil médico actualizado.' : 'Perfil médico registrado.', false);
+        this.cargarPersonal();
+      },
+      error: err => {
+        this.errores.set(err.error?.validationErrors ?? {});
+        this.mostrar(err.error?.message ?? 'No se pudo guardar el perfil médico.', true);
+      },
+    });
+  }
 
-  // eliminar(item: PersonalMedico): void {
-  //   if (item.id) {
-  //     this.personalMedicoService.eliminar(item.id).subscribe({
-  //       next: () => { this.mensajeTexto = 'Personal médico eliminado'; this.error = false; this.cargarPersonal(); },
-  //       error: () => { this.error = true; this.mensajeTexto = 'Error al eliminar personal médico'; }
-  //     });
-  //   }
-  // }
+  editar(item: PersonalMedico): void {
+    this.editandoId.set(item.id ?? null);
+    this.formulario = {
+      usuarioId: item.usuarioId,
+      especialidad: item.especialidad,
+      numColegiatura: item.numColegiatura ?? '',
+    };
+    this.errores.set({});
+    this.mensaje.set('');
+  }
 
-  // cancelar(): void {
-  //   this.personal = {
-  //     id: undefined,
-  //     usuarioId: 0,
-  //     usuarioNombre: '',
-  //     email: '',
-  //     especialidad: '',
-  //     numColegiatura: '',
-  //     estadoRegistro: true
-  //   };
-  // }
+  cancelar(): void {
+    this.editandoId.set(null);
+    this.formulario = this.nuevoFormulario();
+    this.errores.set({});
+    this.mensaje.set('');
+  }
 
-  // personalMedicos(): PersonalMedico[] { return this.personalLista; }
+  private mostrar(texto: string, error: boolean): void {
+    this.mensaje.set(texto);
+    this.esError.set(error);
+  }
+
+  private nuevoFormulario() {
+    return { usuarioId: 0, especialidad: '', numColegiatura: '' };
+  }
 }

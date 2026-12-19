@@ -31,11 +31,9 @@ export class AnimalesComponent implements OnInit {
 
     this.animalesService.obtenerTodos().subscribe({
       next: (data) => {
-        console.log('ANIMALES RECIBIDOS:', data);
 
         this.animalesLista.set(data);
 
-        console.log('LISTA:', this.animalesLista);
       },
 
       error: (err) => {

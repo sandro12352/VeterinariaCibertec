@@ -1,70 +1,103 @@
-import { Cliente } from "../core/models/models";
-import { ClientesService } from "../core/services/clientes.service";
+import { DatePipe } from '@angular/common';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Cliente } from '../core/models/models';
+import { ClientesService } from '../core/services/clientes.service';
 
-export class Clientes {
-  clientesLista: Cliente[] = [];
-  cliente: Cliente = {
-    id: undefined,
-    nombre: '',
-    direccion: '',
-    documentoIdentidad: '',
-    telefono: '',
-    email: '',
-    estadoRegistro: true
-  };
-  mensajeTexto: string = '';
-  error: boolean = false;
+@Component({
+  selector: 'app-clientes',
+  imports: [FormsModule, DatePipe],
+  templateUrl: './clientes.html',
+  styleUrl: './clientes.css',
+})
+export class Clientes implements OnInit {
+  private readonly clientesService = inject(ClientesService);
 
-  constructor(private clientesService: ClientesService) {
+  clientes = signal<Cliente[]>([]);
+  mensaje = signal('');
+  esError = signal(false);
+  errores = signal<Record<string, string>>({});
+  cliente: Cliente = this.nuevoCliente();
+
+  ngOnInit(): void {
     this.cargarClientes();
   }
 
-  mensaje(): string { return this.mensajeTexto; }
-  esError(): boolean { return this.error; }
-
   cargarClientes(): void {
     this.clientesService.obtenerTodos().subscribe({
-      next: data => this.clientesLista = data,
-      error: () => { this.error = true; this.mensajeTexto = 'Error al cargar clientes'; }
+      next: data => this.clientes.set(data),
+      error: () => this.mostrar('No se pudieron cargar los clientes.', true),
     });
   }
 
   guardar(): void {
-    if (this.cliente.id) {
-      this.clientesService.actualizar(this.cliente.id, this.cliente).subscribe({
-        next: () => { this.mensajeTexto = 'Cliente actualizado'; this.error = false; this.cargarClientes(); this.cancelar(); },
-        error: () => { this.error = true; this.mensajeTexto = 'Error al actualizar cliente'; }
-      });
-    } else {
-      this.clientesService.crear(this.cliente).subscribe({
-        next: () => { this.mensajeTexto = 'Cliente registrado'; this.error = false; this.cargarClientes(); this.cancelar(); },
-        error: () => { this.error = true; this.mensajeTexto = 'Error al registrar cliente'; }
-      });
-    }
+    const editando = !!this.cliente.id;
+    const datos: Cliente = {
+      ...this.cliente,
+      nombre: this.cliente.nombre.trim(),
+      documentoIdentidad: this.cliente.documentoIdentidad.trim(),
+      telefono: this.cliente.telefono?.trim() || null,
+      email: this.cliente.email?.trim() || null,
+    };
+
+    this.errores.set({});
+    const solicitud = editando
+      ? this.clientesService.actualizar(datos.id!, datos)
+      : this.clientesService.crear(datos);
+
+    solicitud.subscribe({
+      next: () => {
+        this.cancelar();
+        this.mostrar(editando ? 'Cliente actualizado.' : 'Cliente registrado.', false);
+        this.cargarClientes();
+      },
+      error: err => {
+        this.errores.set(err.error?.validationErrors ?? {});
+        this.mostrar(err.error?.message ?? 'No se pudo guardar el cliente.', true);
+      },
+    });
   }
 
-  editar(item: Cliente): void { this.cliente = { ...item }; }
+  editar(item: Cliente): void {
+    this.cliente = { ...item, tipoDocumento: item.tipoDocumento ?? 'DNI' };
+    this.errores.set({});
+    this.mensaje.set('');
+  }
 
-  eliminar(item: Cliente): void {
-    if (item.id) {
-      this.clientesService.eliminar(item.id).subscribe({
-        next: () => { this.mensajeTexto = 'Cliente eliminado'; this.error = false; this.cargarClientes(); },
-        error: () => { this.error = true; this.mensajeTexto = 'Error al eliminar cliente'; }
-      });
+  revocar(item: Cliente): void {
+    if (!item.id || !confirm(`¿Revocar el consentimiento de ${item.nombre}?`)) {
+      return;
     }
+    this.clientesService.revocarConsentimiento(item.id).subscribe({
+      next: () => {
+        this.mostrar('Consentimiento revocado.', false);
+        this.cargarClientes();
+      },
+      error: err => this.mostrar(err.error?.message ?? 'No se pudo revocar el consentimiento.', true),
+    });
   }
 
   cancelar(): void {
-    this.cliente = {
-      id: undefined,
+    this.cliente = this.nuevoCliente();
+    this.errores.set({});
+    this.mensaje.set('');
+  }
+
+  private mostrar(texto: string, error: boolean): void {
+    this.mensaje.set(texto);
+    this.esError.set(error);
+  }
+
+  private nuevoCliente(): Cliente {
+    return {
       nombre: '',
       direccion: '',
+      tipoDocumento: 'DNI',
       documentoIdentidad: '',
       telefono: '',
       email: '',
-      estadoRegistro: true
+      consentimiento: false,
+      estadoRegistro: true,
     };
   }
-
-  clientes(): Cliente[] { return this.clientesLista; }
 }

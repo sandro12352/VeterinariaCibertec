@@ -1,7 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { UsuarioService } from '../core/services/usuario.service';
-import { Usuario, UsuariosResponse } from '../core/models/usuarios.response';
+import { Rol, Usuario } from '../core/models/usuarios.response';
 
 
 
@@ -29,6 +29,10 @@ export class Usuarios implements OnInit {
 
   usuarios = signal<Usuario[]>([]);
 
+  roles = signal<Rol[]>([]);
+
+  errorFormulario = signal('');
+
   formUsuario = {
     nombre: '',
     correo: '',
@@ -38,7 +42,11 @@ export class Usuarios implements OnInit {
   };
 
   ngOnInit(): void {
-    this.obtenerUsuarios()
+    this.obtenerUsuarios();
+    this.usuarioService.obtenerRoles().subscribe({
+      next: roles => this.roles.set(roles),
+      error: () => this.error.set('No se pudieron cargar los roles.')
+    });
   }
 
   obtenerUsuarios(): void {
@@ -196,7 +204,33 @@ export class Usuarios implements OnInit {
   }
 
 
+  desbloquear(usuario: Usuario): void {
+    this.usuarioService.desbloquearUsuario(usuario.id).subscribe({
+      next: actualizado => this.reemplazar(actualizado),
+      error: () => this.error.set('No se pudo desbloquear la cuenta.')
+    });
+  }
+
+
+  private reemplazar(actualizado: Usuario): void {
+    this.usuarios.update(usuarios =>
+      usuarios.map(u => u.id === actualizado.id ? actualizado : u)
+    );
+  }
+
+
+  private mostrarErrorFormulario(
+    err: { error?: { message?: string; validationErrors?: Record<string, string> } },
+    mensaje: string
+  ): void {
+    const campos = Object.values(err.error?.validationErrors ?? {});
+    this.errorFormulario.set(campos[0] ?? err.error?.message ?? mensaje);
+  }
+
+
   cerrarModal(): void {
+
+    this.errorFormulario.set('');
 
     this.mostrarModal.set(false);
 
@@ -225,24 +259,19 @@ export class Usuarios implements OnInit {
 
     if (usuarioActual) {
 
-      const usuariosActualizados = this.usuarios().map(usuario => {
-
-        if (usuario.id !== usuarioActual.id) {
-          return usuario;
-        }
-
-        return {
-          ...usuario,
-          nombre: this.formUsuario.nombre,
-          email: this.formUsuario.correo,
-          rolId: this.formUsuario.rolId,
-          estadoRegistro: this.formUsuario.estadoRegistro
-        };
-
+      this.usuarioService.actualizarUsuario(usuarioActual.id, {
+        nombre: this.formUsuario.nombre.trim(),
+        password: null,
+        email: this.formUsuario.correo.trim(),
+        rolId: this.formUsuario.rolId,
+        telefono: usuarioActual.telefono
+      }).subscribe({
+        next: actualizado => {
+          this.reemplazar(actualizado);
+          this.cerrarModal();
+        },
+        error: err => this.mostrarErrorFormulario(err, 'No se pudo actualizar el usuario.')
       });
-
-
-      this.usuarios.set(usuariosActualizados);
 
     }
 
@@ -259,18 +288,11 @@ export class Usuarios implements OnInit {
         rolId: this.formUsuario.rolId
       };
 
-      console.log(request);
-
       this.usuarioService
         .crearUsuario(request)
         .subscribe({
 
           next: (nuevoUsuario) => {
-
-            console.log(
-              'Usuario creado:',
-              nuevoUsuario
-            );
 
             this.usuarios.update(usuarios => [
               ...usuarios,
@@ -283,15 +305,7 @@ export class Usuarios implements OnInit {
 
           error: (err) => {
 
-            console.error(
-              'Error al crear usuario:',
-              err
-            );
-
-            this.error.set(
-              err.error?.message ||
-              'No se pudo crear el usuario.'
-            );
+            this.mostrarErrorFormulario(err, 'No se pudo crear el usuario.');
 
             this.loading.set(false);
           }
